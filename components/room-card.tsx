@@ -11,7 +11,7 @@ export function RoomCard({ room, locale, index }: { room: Room; locale: Locale; 
   return (
     <article className="group flex h-full flex-col bg-[#FAFAF7]">
       <Link href={roomHref} className="relative block aspect-[4/3] overflow-hidden bg-[#E8E2D6]" aria-label={`${dictionary.common.viewRoom}: ${room.name}`}>
-        <div className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-[1.035]" role="img" aria-label={`${room.name} placeholder`} style={{ backgroundImage: `url('${room.image}')` }} />
+        <div className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-[1.035]" role="img" aria-label={room.hasRealPhotography ? room.name : `${room.name} ${dictionary.common.placeholder}`} style={{ backgroundImage: `url('${room.image}')` }} />
         {typeof index === "number" && (
           <span className="absolute left-4 top-4 bg-[#FAFAF7]/95 px-3 py-2 text-[8px] font-bold uppercase tracking-[0.2em] text-[#073D37]">
             {dictionary.common.room} {String(index + 1).padStart(2, "0")}

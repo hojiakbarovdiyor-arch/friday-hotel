@@ -5,6 +5,7 @@ import Link from "next/link";
 import { InteriorFooter } from "@/components/interior-footer";
 import { InteriorHeader } from "@/components/interior-header";
 import { RoomCard } from "@/components/room-card";
+import { RoomPhotoGallery } from "@/components/room-photo-gallery";
 import { rooms } from "@/data/rooms";
 import { getNightlyRate } from "@/data/tariffs";
 import { getLocalizedRelatedRooms, getLocalizedRoom } from "@/data/localized-rooms";
@@ -68,7 +69,7 @@ export default async function RoomDetailPage({ params }: Props) {
     <main>
       <InteriorHeader locale={lang} />
       <section className="relative flex min-h-[680px] items-end bg-[#073D37] px-5 pb-16 pt-32 text-white sm:px-8 md:min-h-[760px] md:pb-20 lg:px-12">
-        <div className="absolute inset-0 bg-cover bg-center" role="img" aria-label={`${room.name} hero placeholder`} style={{ backgroundImage: `url('${room.image}')` }} />
+        <div className="absolute inset-0 bg-cover bg-center" role="img" aria-label={room.hasRealPhotography ? room.name : `${room.name} hero ${dictionary.common.placeholder}`} style={{ backgroundImage: `url('${room.image}')` }} />
         <div className="detail-hero-overlay absolute inset-0" />
         <div className="relative z-10 mx-auto w-full max-w-[1240px]">
           <Link href={localePath(lang, "/rooms")} className="mb-9 inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#E8CC91] transition-colors hover:text-white"><ArrowLeft size={14} />{page.allRooms}</Link>
@@ -83,7 +84,7 @@ export default async function RoomDetailPage({ params }: Props) {
             <p className="mb-5 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.28em] text-[#0D5B50]"><span className="h-px w-8 bg-[#DAB56C]" />{page.room}</p>
             <h2 className="max-w-2xl font-serif text-4xl leading-[1.08] text-[#073D37] sm:text-5xl">{page.restTitle}</h2>
             <p className="mt-7 max-w-2xl text-[15px] leading-8 text-[#151515]/64">{room.description}</p>
-            <p className="mt-5 max-w-2xl text-xs leading-6 text-[#151515]/45">{room.inventoryType === "onRequest" ? dictionary.pricing.tripleInventoryNote : page.placeholderNote}</p>
+            <p className="mt-5 max-w-2xl text-xs leading-6 text-[#151515]/45">{room.inventoryType === "onRequest" ? dictionary.pricing.tripleInventoryNote : room.hasRealPhotography ? page.specificationsPendingNote : page.placeholderNote}</p>
           </div>
           <aside className="border border-[#073D37]/15 bg-[#FAFAF7] p-6 sm:p-8">
             <h2 className="font-serif text-2xl text-[#073D37]">{page.glance}</h2>
@@ -110,15 +111,9 @@ export default async function RoomDetailPage({ params }: Props) {
               <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#0D5B50]">{page.gallery}</p>
               <h2 className="mt-4 font-serif text-4xl text-[#073D37] sm:text-5xl">{page.details}</h2>
             </div>
-            <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#151515]/40">{page.placeholderPhotography}</p>
+            <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#151515]/40">{room.hasRealPhotography ? page.authenticPhotography : page.placeholderPhotography}</p>
           </div>
-          <div className="room-detail-gallery grid gap-3 md:grid-cols-12 md:grid-rows-2">
-            {room.gallery.map((image, index) => (
-              <div key={image} className={`room-gallery-image room-gallery-image-${index + 1} min-h-72 overflow-hidden`}>
-                <div className="h-full min-h-72 bg-cover bg-center transition-transform duration-700 hover:scale-[1.02]" role="img" aria-label={`${room.name} gallery placeholder ${index + 1}`} style={{ backgroundImage: `url('${image}')` }} />
-              </div>
-            ))}
-          </div>
+          <RoomPhotoGallery images={room.gallery} locale={lang} roomName={room.name} />
         </div>
       </section>
 

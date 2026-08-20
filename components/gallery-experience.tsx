@@ -2,88 +2,95 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { galleryCategories, galleryImages } from "@/data/gallery";
+import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { GalleryImageAsset } from "@/data/gallery-types";
 import { getDictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 
-export function GalleryExperience({ locale }: { locale: Locale }) {
-  const [category, setCategory] = useState<(typeof galleryCategories)[number]>("All");
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+type GalleryExperienceProps = { images: GalleryImageAsset[]; locale: Locale };
+
+export function GalleryExperience({ images, locale }: GalleryExperienceProps) {
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const touchStartX = useRef<number | null>(null);
   const reduceMotion = useReducedMotion();
   const dictionary = getDictionary(locale);
+  const selectedImage = selectedIndex === null ? null : images[selectedIndex];
 
-  const filteredImages = useMemo(
-    () => category === "All" ? galleryImages : galleryImages.filter((image) => image.category === category),
-    [category],
-  );
-  const selectedIndex = filteredImages.findIndex((image) => image.id === selectedId);
-  const selectedImage = selectedIndex >= 0 ? filteredImages[selectedIndex] : null;
+  const move = useCallback((direction: -1 | 1) => {
+    setSelectedIndex((current) => current === null ? null : (current + direction + images.length) % images.length);
+  }, [images.length]);
 
   useEffect(() => {
     if (!selectedImage) return;
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeButtonRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedId(null);
-      if (event.key === "ArrowLeft") {
-        const nextIndex = (selectedIndex - 1 + filteredImages.length) % filteredImages.length;
-        setSelectedId(filteredImages[nextIndex].id);
-      }
-      if (event.key === "ArrowRight") {
-        const nextIndex = (selectedIndex + 1) % filteredImages.length;
-        setSelectedId(filteredImages[nextIndex].id);
-      }
+      if (event.key === "Escape") setSelectedIndex(null);
+      if (event.key === "ArrowLeft") move(-1);
+      if (event.key === "ArrowRight") move(1);
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [filteredImages, selectedImage, selectedIndex]);
-
-  const move = (direction: -1 | 1) => {
-    const nextIndex = (selectedIndex + direction + filteredImages.length) % filteredImages.length;
-    setSelectedId(filteredImages[nextIndex].id);
-  };
+  }, [move, selectedImage]);
 
   return (
     <>
-      <div className="mb-12 flex flex-wrap gap-x-7 gap-y-3 border-b border-[#073D37]/15" role="tablist" aria-label={dictionary.galleryPage.categoryLabel}>
-        {galleryCategories.map((item) => (
-          <button key={item} type="button" role="tab" aria-selected={category === item} className={`relative pb-4 text-[10px] font-bold uppercase tracking-[0.18em] transition-colors ${category === item ? "text-[#073D37]" : "text-[#151515]/42 hover:text-[#0D5B50]"}`} onClick={() => { setCategory(item); setSelectedId(null); }}>
-            {dictionary.galleryPage.categories[item]}
-            {category === item && <motion.span layoutId="gallery-tab" className="absolute inset-x-0 bottom-[-1px] h-0.5 bg-[#DAB56C]" />}
-          </button>
+      <div className="columns-1 gap-4 sm:columns-2 lg:columns-3 xl:gap-5">
+        {images.map((item, index) => (
+          <motion.button
+            key={item.id}
+            type="button"
+            className="group relative mb-4 block w-full break-inside-avoid overflow-hidden bg-[#E8E2D6] text-left xl:mb-5"
+            style={{ aspectRatio: `${item.width} / ${item.height}` }}
+            initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+            whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.08 }}
+            transition={{ duration: 0.5, delay: Math.min(index, 8) * 0.025 }}
+            onClick={() => setSelectedIndex(index)}
+            aria-label={`${dictionary.a11y.openImage} ${index + 1}`}
+          >
+            <Image src={item.src} alt={`${dictionary.galleryPage.title} ${index + 1}`} fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw" className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025]" />
+            <span className="absolute inset-0 bg-[#073D37]/0 transition-colors duration-500 group-hover:bg-[#073D37]/20" aria-hidden="true" />
+            <span className="absolute bottom-4 right-4 grid size-10 translate-y-2 place-items-center border border-white/50 bg-[#031E1B]/55 text-white opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100" aria-hidden="true"><Expand size={17} /></span>
+          </motion.button>
         ))}
       </div>
 
-      <motion.div layout className="columns-1 gap-4 sm:columns-2 lg:columns-3">
-        <AnimatePresence mode="popLayout">
-          {filteredImages.map((item, index) => (
-            <motion.button key={item.id} layout type="button" className="group relative mb-4 block w-full break-inside-avoid overflow-hidden bg-[#E8E2D6] text-left" initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.42, delay: index * 0.025 }} onClick={() => setSelectedId(item.id)} aria-label={`${dictionary.a11y.openImage}: ${dictionary.galleryPage.categories[item.category]}`}>
-              <div className={`bg-cover bg-center transition-transform duration-700 group-hover:scale-[1.025] ${item.orientation === "portrait" ? "aspect-[3/4]" : "aspect-[4/3]"}`} role="img" aria-label={item.title} style={{ backgroundImage: `url('${item.image}')` }} />
-              <div className="absolute inset-0 bg-[#073D37]/0 transition-colors group-hover:bg-[#073D37]/35" />
-              <div className="absolute inset-x-0 bottom-0 flex translate-y-2 items-end justify-between p-5 opacity-0 transition-all group-hover:translate-y-0 group-hover:opacity-100">
-                <div><p className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#E8CC91]">{dictionary.galleryPage.categories[item.category]}</p><p className="mt-1 font-serif text-xl text-white">{dictionary.galleryPage.categories[item.category]}</p></div>
-                <Expand size={18} className="text-white" />
-              </div>
-            </motion.button>
-          ))}
-        </AnimatePresence>
-      </motion.div>
-
       <AnimatePresence>
-        {selectedImage && (
-          <motion.div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#031E1B]/96 p-4 sm:p-8" role="dialog" aria-modal="true" aria-label={selectedImage.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}>
-            <button ref={closeButtonRef} type="button" className="absolute right-4 top-4 z-10 grid size-12 place-items-center border border-white/25 text-white sm:right-8 sm:top-8" aria-label={dictionary.a11y.closeImage} onClick={() => setSelectedId(null)}><X size={21} /></button>
-            <button type="button" className="absolute left-3 z-10 grid size-11 place-items-center border border-white/25 text-white sm:left-8 sm:size-12" aria-label={dictionary.a11y.previousImage} onClick={() => move(-1)}><ChevronLeft size={22} /></button>
-            <motion.div key={selectedImage.id} className="h-[72vh] w-[82vw] max-w-6xl bg-contain bg-center bg-no-repeat" role="img" aria-label={selectedImage.title} style={{ backgroundImage: `url('${selectedImage.image}')` }} initial={reduceMotion ? false : { opacity: 0, scale: 0.985 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35 }} />
-            <button type="button" className="absolute right-3 z-10 grid size-11 place-items-center border border-white/25 text-white sm:right-8 sm:size-12" aria-label={dictionary.a11y.nextImage} onClick={() => move(1)}><ChevronRight size={22} /></button>
-            <div className="absolute inset-x-5 bottom-5 text-center sm:bottom-8"><p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#E8CC91]">{dictionary.galleryPage.categories[selectedImage.category]}</p><p className="mt-2 font-serif text-xl text-white">{dictionary.galleryPage.categories[selectedImage.category]}</p></div>
+        {selectedImage && selectedIndex !== null && (
+          <motion.div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#020b0a]/97 px-3 py-16 sm:px-16 sm:py-12"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${dictionary.galleryPage.title} ${selectedIndex + 1}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.22 }}
+            onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedIndex(null); }}
+            onTouchStart={(event) => { touchStartX.current = event.changedTouches[0]?.clientX ?? null; }}
+            onTouchEnd={(event) => {
+              if (touchStartX.current === null) return;
+              const delta = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+              touchStartX.current = null;
+              if (Math.abs(delta) > 50) move(delta > 0 ? -1 : 1);
+            }}
+          >
+            <button ref={closeButtonRef} type="button" className="absolute right-3 top-3 z-20 grid size-11 place-items-center border border-white/25 text-white transition-colors hover:border-[#DAB56C] hover:text-[#E8CC91] sm:right-8 sm:top-8 sm:size-12" aria-label={dictionary.a11y.closeImage} onClick={() => setSelectedIndex(null)}><X size={21} /></button>
+            <button type="button" className="absolute bottom-3 left-[calc(50%-3.5rem)] z-20 grid size-11 place-items-center border border-white/25 text-white transition-colors hover:border-[#DAB56C] hover:text-[#E8CC91] sm:bottom-auto sm:left-5 sm:size-12 lg:left-8" aria-label={dictionary.a11y.previousImage} onClick={() => move(-1)}><ChevronLeft size={23} /></button>
+            <motion.div key={selectedImage.id} className="relative h-full w-full max-w-[1500px] touch-pan-y" initial={reduceMotion ? false : { opacity: 0, scale: 0.99 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }}>
+              <Image src={selectedImage.src} alt={`${dictionary.galleryPage.title} ${selectedIndex + 1}`} fill sizes="100vw" className="object-contain" priority />
+            </motion.div>
+            <button type="button" className="absolute bottom-3 right-[calc(50%-3.5rem)] z-20 grid size-11 place-items-center border border-white/25 text-white transition-colors hover:border-[#DAB56C] hover:text-[#E8CC91] sm:bottom-auto sm:right-5 sm:size-12 lg:right-8" aria-label={dictionary.a11y.nextImage} onClick={() => move(1)}><ChevronRight size={23} /></button>
+            <p className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 text-[10px] font-bold tracking-[0.2em] text-white/65 sm:block">{selectedIndex + 1} / {images.length}</p>
           </motion.div>
         )}
       </AnimatePresence>

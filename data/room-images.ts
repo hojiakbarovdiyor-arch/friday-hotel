@@ -1,0 +1,61 @@
+export const roomImages = {
+  deluxeDouble: [
+    "/images/rooms/Deluxe%20Double%20Room/DeluxeDoubleRoom-1.jpg",
+    "/images/rooms/Deluxe%20Double%20Room/DeluxeDoubleRoom-2.jpg",
+    "/images/rooms/Deluxe%20Double%20Room/DeluxeDoubleRoom-3.jpg",
+    "/images/rooms/Deluxe%20Double%20Room/DeluxeDoubleRoom-4.jpg",
+    "/images/rooms/Deluxe%20Double%20Room/DeluxeDoubleRoom-5.jpg",
+    "/images/rooms/Deluxe%20Double%20Room/DeluxeDoubleRoom-6.jpg",
+  ],
+  deluxeTwin: [
+    "/images/rooms/Deluxe%20Twin%20Room/DeluxeTwinRoom-1.jpg",
+    "/images/rooms/Deluxe%20Twin%20Room/DeluxeTwinRoom-2.jpg",
+    "/images/rooms/Deluxe%20Twin%20Room/DeluxeTwinRoom-3.jpg",
+    "/images/rooms/Deluxe%20Twin%20Room/DeluxeTwinRoom-4.jpg",
+    "/images/rooms/Deluxe%20Twin%20Room/DeluxeTwinRoom-5.jpg",
+    "/images/rooms/Deluxe%20Twin%20Room/DeluxeTwinRoom-6.jpg",
+  ],
+  luxeTwin: [
+    "/images/rooms/Luxe%20Twin%20Room/LuxeTwinRoom-1.jpg",
+    "/images/rooms/Luxe%20Twin%20Room/LuxeTwinRoom-2.jpg",
+    "/images/rooms/Luxe%20Twin%20Room/LuxeTwinRoom-3.jpg",
+    "/images/rooms/Luxe%20Twin%20Room/LuxeTwinRoom-4.jpg",
+    "/images/rooms/Luxe%20Twin%20Room/LuxeTwinRoom-5.jpg",
+    "/images/rooms/Luxe%20Twin%20Room/LuxeTwinRoom-6.jpg",
+    "/images/rooms/Luxe%20Twin%20Room/LuxeTwinRoom-7.jpg",
+    "/images/rooms/Luxe%20Twin%20Room/LuxeTwinRoom-8.jpg",
+    "/images/rooms/Luxe%20Twin%20Room/LuxeTwinRoom-9.jpg",
+  ],
+  smallDouble: [
+    "/images/rooms/Small%20Double%20Room/SmallDoubleRoom-1.jpg",
+    "/images/rooms/Small%20Double%20Room/SmallDoubleRoom-2.jpg",
+    "/images/rooms/Small%20Double%20Room/SmallDoubleRoom-3.jpg",
+    "/images/rooms/Small%20Double%20Room/SmallDoubleRoom-4.jpg",
+    "/images/rooms/Small%20Double%20Room/SmallDoubleRoom-5.jpg",
+  ],
+  standardDouble: [
+    "/images/rooms/Standart%20Double%20Room/StandartDoubleRoom-1.jpg",
+    "/images/rooms/Standart%20Double%20Room/StandartDoubleRoom-2.jpg",
+    "/images/rooms/Standart%20Double%20Room/StandartDoubleRoom-3.jpg",
+    "/images/rooms/Standart%20Double%20Room/StandartDoubleRoom-4.jpg",
+    "/images/rooms/Standart%20Double%20Room/StandartDoubleRoom-5.jpg",
+  ],
+  standardTwin: [
+    "/images/rooms/Standart%20Twin%20Room/StandartTwinRoom-1.jpg",
+    "/images/rooms/Standart%20Twin%20Room/StandartTwinRoom-2.jpg",
+    "/images/rooms/Standart%20Twin%20Room/StandartTwinRoom-3.jpg",
+    "/images/rooms/Standart%20Twin%20Room/StandartTwinRoom-4.jpg",
+    "/images/rooms/Standart%20Twin%20Room/StandartTwinRoom-5.jpg",
+    "/images/rooms/Standart%20Twin%20Room/StandartTwinRoom-6.jpg",
+    "/images/rooms/Standart%20Twin%20Room/StandartTwinRoom-7.jpg",
+  ],
+} as const;
+
+export const realRoomSlugs = [
+  "deluxe-double",
+  "deluxe-twin",
+  "luxe-twin",
+  "small-double",
+  "standard-double",
+  "standard-twin",
+] as const;

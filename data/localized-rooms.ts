@@ -5,9 +5,12 @@ import type { Locale } from "@/i18n/config";
 const roomDetails: Record<string, { capacity: "capacity2" | "capacity3"; bed: keyof ReturnType<typeof getDictionary>["roomShared"]; size?: "size" | "suiteSize" }> = {
   "premium-double-or-twin": { capacity: "capacity2", bed: "doubleTwin", size: "size" },
   "economy-double": { capacity: "capacity2", bed: "bedPending", size: "size" },
+  "standard-double": { capacity: "capacity2", bed: "doubleBed", size: "size" },
   "suite-with-city-view": { capacity: "capacity2", bed: "suiteBed", size: "suiteSize" },
+  "luxe-twin": { capacity: "capacity2", bed: "twinBed", size: "size" },
   "deluxe-double": { capacity: "capacity2", bed: "doubleBed", size: "size" },
   "standard-twin-with-balcony": { capacity: "capacity2", bed: "twinBed", size: "size" },
+  "standard-twin": { capacity: "capacity2", bed: "twinBed", size: "size" },
   "small-double": { capacity: "capacity2", bed: "doubleBed", size: "size" },
   "standard-triple": { capacity: "capacity3", bed: "tripleBed" },
   "deluxe-twin": { capacity: "capacity2", bed: "twinBed", size: "size" },

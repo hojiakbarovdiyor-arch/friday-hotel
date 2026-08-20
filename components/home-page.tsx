@@ -28,7 +28,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import type { GalleryImageAsset } from "@/data/gallery-types";
 import { getLocalizedRooms } from "@/data/localized-rooms";
+import { realRoomSlugs } from "@/data/room-images";
 import { getDictionary } from "@/i18n";
 import { localePath, type Locale } from "@/i18n/config";
 
@@ -38,34 +40,6 @@ const amenities: { key: string; icon: LucideIcon }[] = [
   { key: "Airport Transfer", icon: Plane }, { key: "24/7 Reception", icon: Bell },
   { key: "Luggage Storage", icon: Luggage }, { key: "Taxi Service", icon: Car },
   { key: "Room Service", icon: ConciergeBell }, { key: "Air Conditioning", icon: AirVent },
-];
-
-const galleryImages = [
-  {
-    image:
-      "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1800&q=85",
-    category: "Exterior",
-  },
-  {
-    image:
-      "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=85",
-    category: "Exterior",
-  },
-  {
-    image:
-      "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=85",
-    category: "Rooms",
-  },
-  {
-    image:
-      "https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=1200&q=85",
-    category: "Interior",
-  },
-  {
-    image:
-      "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=1200&q=85",
-    category: "Interior",
-  },
 ];
 
 function Reveal({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -305,10 +279,11 @@ function HeroBackground() {
   );
 }
 
-export function HomePage({ locale }: { locale: Locale }) {
+export function HomePage({ galleryImages, locale }: { galleryImages: GalleryImageAsset[]; locale: Locale }) {
   const reduceMotion = useReducedMotion();
   const dictionary = getDictionary(locale);
   const rooms = getLocalizedRooms(locale);
+  const featuredRooms = realRoomSlugs.slice(0, 3).map((slug) => rooms.find((room) => room.slug === slug)!);
   const footerLinks = [
     [dictionary.nav.rooms, localePath(locale, "/rooms")], [dictionary.nav.restaurant, localePath(locale, "/restaurant")],
     [dictionary.nav.amenities, localePath(locale, "/amenities")], [dictionary.nav.gallery, localePath(locale, "/gallery")],
@@ -424,14 +399,14 @@ export function HomePage({ locale }: { locale: Locale }) {
           </Reveal>
 
           <div className="mt-12 grid gap-8 lg:grid-cols-3">
-            {rooms.slice(0, 3).map((room, index) => (
+            {featuredRooms.map((room, index) => (
               <Reveal key={room.name} className={index === 1 ? "lg:mt-12" : ""}>
                 <article className="group">
                   <div className="relative aspect-[4/5] overflow-hidden bg-[#E6E1D8]">
                     <div
                       className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-[1.03]"
                       role="img"
-                      aria-label={`${room.name} placeholder`}
+                      aria-label={room.name}
                       style={{ backgroundImage: `url('${room.image}')` }}
                     />
                     <span className="absolute left-4 top-4 bg-[#FAFAF7]/95 px-3 py-2 text-[8px] font-bold uppercase tracking-[0.2em] text-[#073D37]">
@@ -519,13 +494,10 @@ export function HomePage({ locale }: { locale: Locale }) {
 
           <div className="gallery-grid grid gap-3 md:grid-cols-12 md:grid-rows-2">
             {galleryImages.map((item, index) => (
-              <Reveal key={`${item.category}-${index}`} className={`gallery-item gallery-item-${index + 1}`}>
-                <div
-                  className="h-full min-h-72 bg-cover bg-center transition-transform duration-700 hover:scale-[1.015]"
-                  role="img"
-                  aria-label={dictionary.galleryPage.categories[item.category as keyof typeof dictionary.galleryPage.categories]}
-                  style={{ backgroundImage: `url('${item.image}')` }}
-                />
+              <Reveal key={item.id} className={`gallery-item gallery-item-${index + 1}`}>
+                <div className="relative h-full min-h-72 overflow-hidden">
+                  <Image src={item.src} alt={`${dictionary.galleryPage.title} ${index + 1}`} fill sizes="(max-width: 767px) 100vw, 50vw" className="object-cover transition-transform duration-700 hover:scale-[1.015]" />
+                </div>
               </Reveal>
             ))}
           </div>

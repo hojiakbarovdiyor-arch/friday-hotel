@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HomePage } from "@/components/home-page";
+import { getGalleryImages } from "@/data/gallery";
 import { getDictionary } from "@/i18n";
 import { isLocale, localeAlternates } from "@/i18n/config";
 
@@ -16,5 +17,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function LocalizedHomePage({ params }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  return <HomePage locale={lang} />;
+  const galleryImages = (await getGalleryImages()).slice(0, 5);
+  return <HomePage galleryImages={galleryImages} locale={lang} />;
 }

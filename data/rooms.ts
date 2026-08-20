@@ -1,4 +1,5 @@
 import type { TariffKey } from "@/data/tariffs";
+import { roomImages } from "@/data/room-images";
 
 export const commonAmenities = [
   "Free Wi-Fi",
@@ -19,6 +20,7 @@ export type Room = {
   amenities: string[];
   tariffKey?: TariffKey;
   inventoryType?: "permanent" | "onRequest";
+  hasRealPhotography?: boolean;
   image: string;
   gallery: string[];
 };
@@ -88,6 +90,21 @@ export const rooms: Room[] = [
     gallery: gallery(images.compact, 1),
   },
   {
+    slug: "standard-double",
+    name: "Standard Double Room",
+    summary: "A composed double room presented with its authentic hotel photography.",
+    description:
+      "A welcoming double room at Friday Old City Hotel, shown through the hotel's real photography. Final measurements and bed specifications will be confirmed separately.",
+    capacity: "Up to 2 guests",
+    bed: "Double bed details to be confirmed",
+    size: "Room size to be confirmed",
+    amenities: [...commonAmenities],
+    tariffKey: "standardDouble",
+    hasRealPhotography: true,
+    image: roomImages.standardDouble[0],
+    gallery: [...roomImages.standardDouble],
+  },
+  {
     slug: "suite-with-city-view",
     name: "Suite with City View",
     summary: "An elevated stay with more space and a view across Tashkent.",
@@ -101,6 +118,20 @@ export const rooms: Room[] = [
     gallery: gallery(images.citySuite, 2),
   },
   {
+    slug: "luxe-twin",
+    name: "Luxe Twin Room",
+    summary: "A refined twin room presented through its authentic hotel photography.",
+    description:
+      "A polished twin room at Friday Old City Hotel, now represented by the complete real photography collection. Final measurements and specifications will be confirmed separately.",
+    capacity: "Up to 2 guests",
+    bed: "Twin bed details to be confirmed",
+    size: "Room size to be confirmed",
+    amenities: [...commonAmenities],
+    hasRealPhotography: true,
+    image: roomImages.luxeTwin[0],
+    gallery: [...roomImages.luxeTwin],
+  },
+  {
     slug: "deluxe-double",
     name: "Deluxe Double",
     summary: "Refined details and an easy sense of residential comfort.",
@@ -111,8 +142,9 @@ export const rooms: Room[] = [
     size: "Room size to be confirmed",
     amenities: [...commonAmenities],
     tariffKey: "deluxeDouble",
-    image: images.greenRoom,
-    gallery: gallery(images.greenRoom, 0),
+    hasRealPhotography: true,
+    image: roomImages.deluxeDouble[0],
+    gallery: [...roomImages.deluxeDouble],
   },
   {
     slug: "standard-twin-with-balcony",
@@ -128,6 +160,20 @@ export const rooms: Room[] = [
     gallery: gallery(images.balcony, 1),
   },
   {
+    slug: "standard-twin",
+    name: "Standard Twin Room",
+    summary: "A comfortable twin room presented with its authentic hotel photography.",
+    description:
+      "A practical twin room at Friday Old City Hotel, shown with the complete real photography collection. Final measurements and specifications will be confirmed separately.",
+    capacity: "Up to 2 guests",
+    bed: "Twin bed details to be confirmed",
+    size: "Room size to be confirmed",
+    amenities: [...commonAmenities],
+    hasRealPhotography: true,
+    image: roomImages.standardTwin[0],
+    gallery: [...roomImages.standardTwin],
+  },
+  {
     slug: "small-double",
     name: "Small Double",
     summary: "Compact, calm and carefully considered for shorter stays.",
@@ -137,8 +183,9 @@ export const rooms: Room[] = [
     bed: "Double bed details to be confirmed",
     size: "Room size to be confirmed",
     amenities: [...commonAmenities],
-    image: images.ivoryTwin,
-    gallery: gallery(images.ivoryTwin, 2),
+    hasRealPhotography: true,
+    image: roomImages.smallDouble[0],
+    gallery: [...roomImages.smallDouble],
   },
   {
     slug: "standard-triple",
@@ -164,8 +211,9 @@ export const rooms: Room[] = [
     bed: "Twin bed details to be confirmed",
     size: "Room size to be confirmed",
     amenities: [...commonAmenities],
-    image: images.deluxeTwin,
-    gallery: gallery(images.deluxeTwin, 1),
+    hasRealPhotography: true,
+    image: roomImages.deluxeTwin[0],
+    gallery: [...roomImages.deluxeTwin],
   },
   {
     slug: "basic-double-or-twin",
