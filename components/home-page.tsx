@@ -25,12 +25,16 @@ import {
 import type { LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { EditorialImageShowcase } from "@/components/editorial-image-showcase";
 import type { GalleryImageAsset } from "@/data/gallery-types";
+import type { SecondBannerImage } from "@/data/second-banner-types";
 import { getLocalizedRooms } from "@/data/localized-rooms";
 import { realRoomSlugs } from "@/data/room-images";
+import { getNightlyRate } from "@/data/tariffs";
 import { getDictionary } from "@/i18n";
 import { localePath, type Locale } from "@/i18n/config";
 
@@ -75,6 +79,17 @@ function Wordmark({ compact = false }: { compact?: boolean }) {
     </span>
   );
 }
+
+function formatLocalDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+const subscribeToCalendarDate = () => () => undefined;
+const getClientCalendarDate = () => formatLocalDate(new Date());
+const getServerCalendarDate = () => "";
 
 function Header({ locale }: { locale: Locale }) {
   const [scrolled, setScrolled] = useState(false);
@@ -187,29 +202,92 @@ function Header({ locale }: { locale: Locale }) {
 
 function BookingBar({ locale }: { locale: Locale }) {
   const dictionary = getDictionary(locale);
+  const router = useRouter();
+  const [checkin, setCheckin] = useState("");
+  const [checkout, setCheckout] = useState("");
+  const [guests, setGuests] = useState("2");
+  const [rooms, setRooms] = useState("1");
+  const [error, setError] = useState("");
+  const today = useSyncExternalStore(subscribeToCalendarDate, getClientCalendarDate, getServerCalendarDate);
+
+  const checkoutMinimum = (() => {
+    if (!checkin) return today;
+    const date = new Date(`${checkin}T12:00:00`);
+    date.setDate(date.getDate() + 1);
+    return formatLocalDate(date);
+  })();
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!checkin || !checkout) {
+      setError(dictionary.booking.requiredDates);
+      return;
+    }
+    if (checkin < today) {
+      setError(dictionary.booking.pastCheckIn);
+      return;
+    }
+    if (checkout <= checkin) {
+      setError(dictionary.booking.checkoutAfter);
+      return;
+    }
+
+    setError("");
+    const query = new URLSearchParams({ checkin, checkout, guests, rooms });
+    router.push(`${localePath(locale, "/rooms")}?${query.toString()}`);
+  };
+
   return (
     <form
       id="booking"
       className="mx-auto grid w-[calc(100%-2rem)] max-w-[1240px] grid-cols-2 bg-[#FAFAF7] text-[#151515] shadow-[0_20px_50px_rgba(0,0,0,0.16)] md:grid-cols-5"
-      onSubmit={(event) => event.preventDefault()}
+      onSubmit={handleSubmit}
+      noValidate
     >
       <label className="booking-field">
         <span>{dictionary.booking.checkIn}</span>
-        <input type="date" aria-label={dictionary.booking.checkInAria} />
+        <input
+          type="date"
+          name="checkin"
+          min={today}
+          value={checkin}
+          aria-label={dictionary.booking.checkInAria}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? "booking-error" : undefined}
+          onChange={(event) => {
+            const nextCheckin = event.target.value;
+            setCheckin(nextCheckin);
+            if (checkout && checkout <= nextCheckin) setCheckout("");
+            setError("");
+          }}
+        />
       </label>
       <label className="booking-field border-l border-[#073D37]/10">
         <span>{dictionary.booking.checkOut}</span>
-        <input type="date" aria-label={dictionary.booking.checkOutAria} />
+        <input
+          type="date"
+          name="checkout"
+          min={checkoutMinimum}
+          value={checkout}
+          aria-label={dictionary.booking.checkOutAria}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? "booking-error" : undefined}
+          onChange={(event) => {
+            setCheckout(event.target.value);
+            setError("");
+          }}
+        />
       </label>
       <label className="booking-field border-t border-[#073D37]/10 md:border-l md:border-t-0">
         <span>{dictionary.booking.guests}</span>
-        <select defaultValue="2" aria-label={dictionary.booking.guestsAria}>
+        <select name="guests" value={guests} aria-label={dictionary.booking.guestsAria} onChange={(event) => setGuests(event.target.value)}>
           {dictionary.booking.guestOptions.map((label, index) => <option key={label} value={index + 1}>{label}</option>)}
         </select>
       </label>
       <label className="booking-field border-l border-t border-[#073D37]/10 md:border-t-0">
         <span>{dictionary.booking.room}</span>
-        <select defaultValue="1" aria-label={dictionary.booking.roomsAria}>
+        <select name="rooms" value={rooms} aria-label={dictionary.booking.roomsAria} onChange={(event) => setRooms(event.target.value)}>
           {dictionary.booking.roomOptions.map((label, index) => <option key={label} value={index + 1}>{label}</option>)}
         </select>
       </label>
@@ -219,6 +297,20 @@ function BookingBar({ locale }: { locale: Locale }) {
       >
         {dictionary.booking.search} <ArrowRight size={15} />
       </button>
+      <AnimatePresence initial={false}>
+        {error && (
+          <motion.p
+            id="booking-error"
+            role="alert"
+            className="col-span-2 border-t border-[#DAB56C]/35 bg-[#073D37] px-5 py-3 text-center text-xs font-medium text-[#F6F1E7] md:col-span-5"
+            initial={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
+            animate={{ opacity: 1, height: "auto", paddingTop: 12, paddingBottom: 12 }}
+            exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
+          >
+            {error}
+          </motion.p>
+        )}
+      </AnimatePresence>
     </form>
   );
 }
@@ -279,7 +371,7 @@ function HeroBackground() {
   );
 }
 
-export function HomePage({ galleryImages, locale }: { galleryImages: GalleryImageAsset[]; locale: Locale }) {
+export function HomePage({ galleryImages, locale, secondBannerImages }: { galleryImages: GalleryImageAsset[]; locale: Locale; secondBannerImages: SecondBannerImage[] }) {
   const reduceMotion = useReducedMotion();
   const dictionary = getDictionary(locale);
   const rooms = getLocalizedRooms(locale);
@@ -300,8 +392,6 @@ export function HomePage({ galleryImages, locale }: { galleryImages: GalleryImag
       >
         <HeroBackground />
         <div className="hero-overlay absolute inset-0" />
-        <div className="absolute inset-y-0 left-[7%] hidden w-px bg-white/10 lg:block" />
-        <div className="absolute inset-y-0 right-[7%] hidden w-px bg-white/10 lg:block" />
 
         <div className="relative z-10 mx-auto flex min-h-[720px] max-w-[1720px] items-center justify-center px-5 pb-28 pt-32 text-center sm:px-8 md:min-h-[760px] lg:min-h-[880px] lg:justify-start lg:px-12 lg:text-left xl:min-h-[920px]">
           <motion.div
@@ -370,19 +460,7 @@ export function HomePage({ galleryImages, locale }: { galleryImages: GalleryImag
           </Reveal>
 
           <Reveal className="relative lg:pl-10">
-            <div
-              className="aspect-[4/5] bg-cover bg-center"
-              role="img"
-              aria-label={`${dictionary.common.brand} ${dictionary.common.placeholder}`}
-              style={{
-                backgroundImage:
-                  "url('https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=1600&q=85')",
-              }}
-            />
-            <div className="absolute -bottom-5 -left-1 border border-[#DAB56C] bg-[#073D37] px-6 py-5 text-[#F6F1E7] sm:-left-6 lg:left-0">
-              <p className="font-serif text-xl">{dictionary.common.tashkent}</p>
-              <p className="mt-1 text-[8px] font-bold uppercase tracking-[0.24em] text-[#E8CC91]">41.2995° N, 69.2401° E</p>
-            </div>
+            <EditorialImageShowcase images={secondBannerImages} locale={locale} />
           </Reveal>
         </div>
       </section>
@@ -415,6 +493,10 @@ export function HomePage({ galleryImages, locale }: { galleryImages: GalleryImag
                   </div>
                   <h3 className="mt-6 font-serif text-2xl text-[#073D37]">{room.name}</h3>
                   <p className="mt-3 max-w-sm text-sm leading-6 text-[#151515]/60">{room.summary}</p>
+                  <div className="mt-4 border-l-2 border-[#DAB56C] pl-3">
+                    <p className="font-serif text-lg text-[#073D37]">{getNightlyRate(room.tariffKey, locale)}</p>
+                    <p className="mt-1 text-[8px] font-bold uppercase tracking-[0.16em] text-[#A57E34]">{dictionary.pricing.breakfastIncluded}</p>
+                  </div>
                   <Link href={localePath(locale, `/rooms/${room.slug}`)} className="text-link mt-5 w-fit">{dictionary.common.viewRoom} <ArrowRight size={14} /></Link>
                 </article>
               </Reveal>

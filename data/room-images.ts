@@ -52,10 +52,10 @@ export const roomImages = {
 } as const;
 
 export const realRoomSlugs = [
-  "deluxe-double",
-  "deluxe-twin",
-  "luxe-twin",
   "small-double",
   "standard-double",
   "standard-twin",
+  "deluxe-double",
+  "deluxe-twin",
+  "luxe-twin",
 ] as const;

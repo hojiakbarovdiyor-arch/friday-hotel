@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BedDouble, Check, Maximize, Users } from "lucide-react";
+import { ArrowLeft, BedDouble, Check, Users } from "lucide-react";
 import Link from "next/link";
 import { InteriorFooter } from "@/components/interior-footer";
 import { InteriorHeader } from "@/components/interior-header";
 import { RoomCard } from "@/components/room-card";
 import { RoomPhotoGallery } from "@/components/room-photo-gallery";
+import { buildBookingQuery, parseBookingSearch, type BookingSearchParams } from "@/data/booking-search";
 import { rooms } from "@/data/rooms";
-import { getNightlyRate } from "@/data/tariffs";
+import { getNightlyRate, getStayTotal } from "@/data/tariffs";
 import { getLocalizedRelatedRooms, getLocalizedRoom } from "@/data/localized-rooms";
 import { getDictionary } from "@/i18n";
 import { isLocale, localeAlternates, localePath, locales } from "@/i18n/config";
 
 type Props = {
   params: Promise<{ lang: string; slug: string }>;
+  searchParams: Promise<BookingSearchParams>;
 };
 
 export const dynamicParams = false;
@@ -54,7 +56,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function RoomDetailPage({ params }: Props) {
+export default async function RoomDetailPage({ params, searchParams }: Props) {
   const { lang, slug } = await params;
   if (!isLocale(lang)) notFound();
   const room = getLocalizedRoom(lang, slug);
@@ -64,15 +66,18 @@ export default async function RoomDetailPage({ params }: Props) {
   const relatedRooms = getLocalizedRelatedRooms(lang, room.slug);
   const dictionary = getDictionary(lang);
   const page = dictionary.roomDetail;
+  const search = parseBookingSearch(await searchParams);
+  const searchQuery = search ? buildBookingQuery(search) : undefined;
+  const roomsHref = `${localePath(lang, "/rooms")}${searchQuery ? `?${searchQuery}` : ""}`;
 
   return (
     <main>
       <InteriorHeader locale={lang} />
       <section className="relative flex min-h-[680px] items-end bg-[#073D37] px-5 pb-16 pt-32 text-white sm:px-8 md:min-h-[760px] md:pb-20 lg:px-12">
-        <div className="absolute inset-0 bg-cover bg-center" role="img" aria-label={room.hasRealPhotography ? room.name : `${room.name} hero ${dictionary.common.placeholder}`} style={{ backgroundImage: `url('${room.image}')` }} />
+        <div className="absolute inset-0 bg-cover bg-center" role="img" aria-label={room.name} style={{ backgroundImage: `url('${room.image}')` }} />
         <div className="detail-hero-overlay absolute inset-0" />
         <div className="relative z-10 mx-auto w-full max-w-[1240px]">
-          <Link href={localePath(lang, "/rooms")} className="mb-9 inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#E8CC91] transition-colors hover:text-white"><ArrowLeft size={14} />{page.allRooms}</Link>
+          <Link href={roomsHref} className="mb-9 inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#E8CC91] transition-colors hover:text-white"><ArrowLeft size={14} />{page.allRooms}</Link>
           <p className="mb-5 text-[10px] font-bold uppercase tracking-[0.3em] text-[#E8CC91]">Friday Old City Hotel</p>
           <h1 className="max-w-5xl font-serif text-5xl leading-[0.98] tracking-[-0.03em] sm:text-7xl lg:text-[88px]">{room.name}</h1>
         </div>
@@ -84,21 +89,24 @@ export default async function RoomDetailPage({ params }: Props) {
             <p className="mb-5 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.28em] text-[#0D5B50]"><span className="h-px w-8 bg-[#DAB56C]" />{page.room}</p>
             <h2 className="max-w-2xl font-serif text-4xl leading-[1.08] text-[#073D37] sm:text-5xl">{page.restTitle}</h2>
             <p className="mt-7 max-w-2xl text-[15px] leading-8 text-[#151515]/64">{room.description}</p>
-            <p className="mt-5 max-w-2xl text-xs leading-6 text-[#151515]/45">{room.inventoryType === "onRequest" ? dictionary.pricing.tripleInventoryNote : room.hasRealPhotography ? page.specificationsPendingNote : page.placeholderNote}</p>
+            <p className="mt-5 max-w-2xl text-xs leading-6 text-[#151515]/45">{page.specificationsPendingNote}</p>
           </div>
           <aside className="border border-[#073D37]/15 bg-[#FAFAF7] p-6 sm:p-8">
             <h2 className="font-serif text-2xl text-[#073D37]">{page.glance}</h2>
             <dl className="mt-6 divide-y divide-[#073D37]/10 border-y border-[#073D37]/10">
               <div className="flex gap-4 py-5"><Users size={19} strokeWidth={1.4} className="mt-0.5 shrink-0 text-[#0D5B50]" /><div><dt className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#151515]/42">{page.capacity}</dt><dd className="mt-1 text-sm text-[#151515]/70">{room.capacity}</dd></div></div>
               <div className="flex gap-4 py-5"><BedDouble size={19} strokeWidth={1.4} className="mt-0.5 shrink-0 text-[#0D5B50]" /><div><dt className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#151515]/42">{page.beds}</dt><dd className="mt-1 text-sm leading-6 text-[#151515]/70">{room.bed}</dd></div></div>
-              {room.size && <div className="flex gap-4 py-5"><Maximize size={19} strokeWidth={1.4} className="mt-0.5 shrink-0 text-[#0D5B50]" /><div><dt className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#151515]/42">{page.roomSize}</dt><dd className="mt-1 text-sm text-[#151515]/70">{room.size}</dd></div></div>}
             </dl>
-            {room.tariffKey && (
-              <div className="mt-6 border-l-2 border-[#DAB56C] pl-4">
-                <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#0D5B50]">{dictionary.pricing.directRate}</p>
-                <p className="mt-2 font-serif text-2xl text-[#073D37]">{getNightlyRate(room.tariffKey, lang)}</p>
-              </div>
-            )}
+            <div className="mt-6 border-l-2 border-[#DAB56C] pl-4">
+              <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#0D5B50]">{dictionary.pricing.directRate}</p>
+              <p className="mt-2 font-serif text-2xl text-[#073D37]">{getNightlyRate(room.tariffKey, lang)}</p>
+              {search ? <p className="mt-2 text-sm font-semibold text-[#073D37]">{getStayTotal(room.tariffKey, search.nights, search.rooms, lang)}</p> : null}
+              <p className="mt-2 text-[8px] font-bold uppercase tracking-[0.16em] text-[#A57E34]">{dictionary.pricing.breakfastIncluded}</p>
+            </div>
+            <div className="mt-5 space-y-1 text-xs leading-5 text-[#151515]/58">
+              <p>{dictionary.pricing.breakfastText}</p>
+              <p>{dictionary.pricing.otherMealsText}</p>
+            </div>
             <Link href={localePath(lang, "#booking")} className="mt-7 inline-flex min-h-14 w-full items-center justify-center bg-[#DAB56C] px-5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#073D37] transition-colors hover:bg-[#E8CC91]">{dictionary.common.checkAvailability}</Link>
           </aside>
         </div>
@@ -111,7 +119,7 @@ export default async function RoomDetailPage({ params }: Props) {
               <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#0D5B50]">{page.gallery}</p>
               <h2 className="mt-4 font-serif text-4xl text-[#073D37] sm:text-5xl">{page.details}</h2>
             </div>
-            <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#151515]/40">{room.hasRealPhotography ? page.authenticPhotography : page.placeholderPhotography}</p>
+            <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#151515]/40">{page.authenticPhotography}</p>
           </div>
           <RoomPhotoGallery images={room.gallery} locale={lang} roomName={room.name} />
         </div>
@@ -125,6 +133,7 @@ export default async function RoomDetailPage({ params }: Props) {
               <h2 className="mt-5 font-serif text-4xl text-[#073D37] sm:text-5xl">{page.amenities}</h2>
             </div>
             <ul className="grid border-l border-t border-[#073D37]/15 sm:grid-cols-2">
+              <li className="flex min-h-20 items-center gap-4 border-b border-r border-[#073D37]/15 px-5 text-sm font-semibold text-[#073D37]"><Check size={17} strokeWidth={1.5} className="text-[#A57E34]" />{dictionary.pricing.breakfastIncluded}</li>
               {room.amenities.map((amenity) => (
                 <li key={amenity} className="flex min-h-20 items-center gap-4 border-b border-r border-[#073D37]/15 px-5 text-sm text-[#151515]/68"><Check size={17} strokeWidth={1.5} className="text-[#0D5B50]" />{amenity}</li>
               ))}
@@ -148,10 +157,10 @@ export default async function RoomDetailPage({ params }: Props) {
               <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#0D5B50]">{page.continue}</p>
               <h2 className="mt-4 font-serif text-4xl text-[#073D37] sm:text-5xl">{page.related}</h2>
             </div>
-            <Link href={localePath(lang, "/rooms")} className="text-link w-fit">{dictionary.common.viewAllRooms}</Link>
+            <Link href={roomsHref} className="text-link w-fit">{dictionary.common.viewAllRooms}</Link>
           </div>
           <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
-            {relatedRooms.map((related) => <RoomCard key={related.slug} room={related} locale={lang} />)}
+            {relatedRooms.map((related) => <RoomCard key={related.slug} room={related} locale={lang} searchQuery={searchQuery} stayNights={search?.nights} roomCount={search?.rooms} />)}
           </div>
         </div>
       </section>

@@ -4,21 +4,29 @@ import { notFound } from "next/navigation";
 import { InteriorFooter } from "@/components/interior-footer";
 import { InteriorHeader } from "@/components/interior-header";
 import { RoomsGrid } from "@/components/rooms-grid";
+import { buildBookingQuery, formatBookingDate, parseBookingSearch, requiredCapacityPerRoom, type BookingSearchParams } from "@/data/booking-search";
 import { getLocalizedRooms } from "@/data/localized-rooms";
-import { getNightlyRate, tariffGroups } from "@/data/tariffs";
+import { roomImages } from "@/data/room-images";
+import { getNightlyRate, getStayTotal } from "@/data/tariffs";
 import { getDictionary } from "@/i18n";
 import { isLocale, localeAlternates, localePath } from "@/i18n/config";
 
-type Props = { params: Promise<{ lang: string }> };
+type Props = { params: Promise<{ lang: string }>; searchParams: Promise<BookingSearchParams> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> { const { lang } = await params; if (!isLocale(lang)) return {}; const page = getDictionary(lang).roomsPage; return { title: page.metaTitle, description: page.metaDescription, alternates: localeAlternates(lang, "/rooms") }; }
 
-export default async function RoomsPage({ params }: Props) {
+export default async function RoomsPage({ params, searchParams }: Props) {
   const { lang } = await params; if (!isLocale(lang)) notFound(); const dictionary = getDictionary(lang); const page = dictionary.roomsPage; const rooms = getLocalizedRooms(lang);
+  const search = parseBookingSearch(await searchParams);
+  const searchQuery = search ? buildBookingQuery(search) : undefined;
+  const requiredCapacity = search ? requiredCapacityPerRoom(search) : null;
+  const matchingRooms = search && requiredCapacity && requiredCapacity <= 2 ? rooms.filter((room) => room.maxGuests >= requiredCapacity) : [];
+  const showTripleResult = Boolean(search && requiredCapacity === 3);
+  const roomGroups = (["standard", "deluxe", "lux"] as const).map((category) => ({ category, rooms: rooms.filter((room) => room.category === category) }));
   return (
     <main>
       <InteriorHeader locale={lang} />
       <section className="rooms-hero relative flex min-h-[560px] items-end bg-[#073D37] px-5 pb-20 pt-32 text-white sm:px-8 md:min-h-[620px] md:pb-24 lg:px-12">
-        <div className="absolute inset-0 bg-cover bg-center" role="img" aria-label={`${dictionary.common.room} ${dictionary.common.placeholder}`} style={{ backgroundImage: "url('https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=2400&q=90')" }} />
+        <div className="absolute inset-0 bg-cover bg-center" role="img" aria-label={rooms[1].name} style={{ backgroundImage: `url('${roomImages.standardDouble[0]}')` }} />
         <div className="rooms-hero-overlay absolute inset-0" />
         <div className="relative z-10 mx-auto w-full max-w-[1240px]">
           <p className="mb-6 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.3em] text-[#E8CC91]"><span className="h-px w-8 bg-[#DAB56C]" />{page.eyebrow}</p>
@@ -26,6 +34,65 @@ export default async function RoomsPage({ params }: Props) {
           <p className="mt-6 max-w-xl text-sm leading-7 text-white/68 sm:text-base">{page.description}</p>
         </div>
       </section>
+
+      {search && (
+        <section className="bg-[#FAFAF7] px-5 py-16 sm:px-8 md:py-20 lg:px-12">
+          <div className="mx-auto max-w-[1240px]">
+            <div className="border border-[#073D37]/15 bg-[#F6F1E7] p-6 sm:p-8 lg:p-10">
+              <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#0D5B50]">{dictionary.booking.summaryTitle}</p>
+              <dl className="mt-6 grid gap-px bg-[#073D37]/12 sm:grid-cols-2 lg:grid-cols-5">
+                {[
+                  [dictionary.booking.checkIn, formatBookingDate(search.checkin, lang)],
+                  [dictionary.booking.checkOut, formatBookingDate(search.checkout, lang)],
+                  [dictionary.booking.numberOfNights, String(search.nights)],
+                  [dictionary.booking.guests, String(search.guests)],
+                  [dictionary.common.rooms, String(search.rooms)],
+                ].map(([label, value]) => (
+                  <div key={label} className="bg-[#FAFAF7] px-5 py-5">
+                    <dt className="text-[8px] font-bold uppercase tracking-[0.18em] text-[#151515]/45">{label}</dt>
+                    <dd className="mt-2 font-serif text-xl text-[#073D37]">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-5 border-l-2 border-[#DAB56C] pl-4 text-xs leading-6 text-[#151515]/60">{dictionary.booking.availabilityNotice}</p>
+            </div>
+
+            <div className="mb-10 mt-16 sm:mb-12">
+              <p className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.28em] text-[#0D5B50]"><span className="h-px w-8 bg-[#DAB56C]" />{dictionary.booking.matchingTitle}</p>
+            </div>
+
+            {matchingRooms.length > 0 && (
+              <RoomsGrid rooms={matchingRooms} locale={lang} searchQuery={searchQuery} stayNights={search.nights} roomCount={search.rooms} />
+            )}
+
+            {showTripleResult && (
+              <article className="grid gap-7 border border-[#DAB56C]/55 bg-[#F6F1E7] p-6 sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+                <div>
+                  <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#0D5B50]">{dictionary.pricing.tripleBadge}</p>
+                  <h2 className="mt-3 font-serif text-3xl text-[#073D37]">{dictionary.pricing.tripleTitle}</h2>
+                  <p className="mt-3 text-sm text-[#151515]/60">{dictionary.roomShared.capacity3}</p>
+                  <p className="mt-2 font-serif text-2xl text-[#073D37]">{getNightlyRate("tripleOnRequest", lang)}</p>
+                  <p className="mt-2 text-sm font-semibold text-[#073D37]">{getStayTotal("tripleOnRequest", search.nights, search.rooms, lang)}</p>
+                  <p className="mt-2 text-[8px] font-bold uppercase tracking-[0.16em] text-[#A57E34]">{dictionary.pricing.breakfastIncluded}</p>
+                </div>
+                <div className="space-y-3 text-sm leading-7 text-[#151515]/64">
+                  <p>{dictionary.pricing.tripleIntro}</p>
+                  <p>{dictionary.pricing.tripleExplanation}</p>
+                  <p className="text-xs font-semibold text-[#073D37]">{dictionary.pricing.tripleInventoryNote}</p>
+                  <Link href={localePath(lang, "#booking")} className="mt-3 inline-flex min-h-12 items-center justify-center bg-[#DAB56C] px-6 text-[9px] font-bold uppercase tracking-[0.18em] text-[#073D37] transition-colors hover:bg-[#E8CC91]">{dictionary.common.checkAvailability}</Link>
+                </div>
+              </article>
+            )}
+
+            {matchingRooms.length === 0 && !showTripleResult && (
+              <div className="border-l-2 border-[#DAB56C] bg-[#F6F1E7] px-6 py-8 sm:px-8">
+                <h2 className="font-serif text-3xl text-[#073D37]">{dictionary.booking.noMatchesTitle}</h2>
+                <p className="mt-3 max-w-2xl text-sm leading-7 text-[#151515]/62">{dictionary.booking.noMatchesText}</p>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="bg-[#F6F1E7] px-5 py-20 sm:px-8 md:py-28 lg:px-12">
         <div className="mx-auto grid max-w-[1240px] gap-8 border-b border-[#073D37]/15 pb-16 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
@@ -52,33 +119,21 @@ export default async function RoomsPage({ params }: Props) {
           </div>
 
           <div className="mt-10 grid border-l border-t border-[#073D37]/15 lg:grid-cols-3">
-            {tariffGroups.map((group) => (
-              <article key={group.key} className="border-b border-r border-[#073D37]/15 p-6 sm:p-8">
-                <h3 className="font-serif text-2xl text-[#073D37]">{dictionary.pricing[group.key]}</h3>
+            {roomGroups.map((group) => (
+              <article key={group.category} className="border-b border-r border-[#073D37]/15 p-6 sm:p-8">
+                <h3 className="font-serif text-2xl text-[#073D37]">{dictionary.pricing[group.category]}</h3>
                 <dl className="mt-6 divide-y divide-[#073D37]/10 border-y border-[#073D37]/10">
-                  {group.rates.map((rate) => (
-                    <div key={rate.tariffKey} className="py-4">
-                      <dt className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#151515]/45">{dictionary.pricing[rate.occupancy]}</dt>
-                      <dd className="mt-1 font-serif text-xl text-[#073D37]">{getNightlyRate(rate.tariffKey, lang)}</dd>
+                  {group.rooms.map((room) => (
+                    <div key={room.slug} className="py-4">
+                      <dt className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#151515]/45">{room.name}</dt>
+                      <dd className="mt-1 font-serif text-xl text-[#073D37]">{getNightlyRate(room.tariffKey, lang)}</dd>
+                      <dd className="mt-1 text-[8px] font-bold uppercase tracking-[0.14em] text-[#A57E34]">{dictionary.pricing.breakfastIncluded}</dd>
                     </div>
                   ))}
                 </dl>
               </article>
             ))}
           </div>
-
-          <article className="mt-8 grid gap-7 border border-[#DAB56C]/55 bg-[#F6F1E7] p-6 sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
-            <div>
-              <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#0D5B50]">{dictionary.pricing.tripleBadge}</p>
-              <h3 className="mt-3 font-serif text-3xl text-[#073D37]">{dictionary.pricing.tripleTitle}</h3>
-              <p className="mt-3 font-serif text-2xl text-[#073D37]">{getNightlyRate("tripleOnRequest", lang)}</p>
-            </div>
-            <div className="space-y-3 text-sm leading-7 text-[#151515]/64">
-              <p>{dictionary.pricing.tripleIntro}</p>
-              <p>{dictionary.pricing.tripleExplanation}</p>
-              <p className="text-xs font-semibold text-[#073D37]">{dictionary.pricing.tripleInventoryNote}</p>
-            </div>
-          </article>
 
           <div className="mt-8 border-l-2 border-[#DAB56C] pl-5">
             <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#0D5B50]">{dictionary.pricing.diningLabel}</p>
@@ -87,11 +142,25 @@ export default async function RoomsPage({ params }: Props) {
         </div>
       </section>
 
-      <section className="bg-[#F6F1E7] px-5 py-20 sm:px-8 md:py-28 lg:px-12">
+      {!search && <section className="bg-[#F6F1E7] px-5 py-20 sm:px-8 md:py-28 lg:px-12">
         <div className="mx-auto max-w-[1240px]">
           <RoomsGrid rooms={rooms} locale={lang} />
+          <article className="mt-16 grid gap-7 border border-[#DAB56C]/55 bg-[#FAFAF7] p-6 sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+            <div>
+              <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#0D5B50]">{dictionary.pricing.tripleBadge}</p>
+              <h3 className="mt-3 font-serif text-3xl text-[#073D37]">{dictionary.pricing.tripleTitle}</h3>
+              <p className="mt-3 text-sm text-[#151515]/60">{dictionary.roomShared.capacity3}</p>
+              <p className="mt-2 font-serif text-2xl text-[#073D37]">{getNightlyRate("tripleOnRequest", lang)}</p>
+              <p className="mt-2 text-[8px] font-bold uppercase tracking-[0.16em] text-[#A57E34]">{dictionary.pricing.breakfastIncluded}</p>
+            </div>
+            <div className="space-y-3 text-sm leading-7 text-[#151515]/64">
+              <p>{dictionary.pricing.tripleIntro}</p>
+              <p>{dictionary.pricing.tripleExplanation}</p>
+              <p className="text-xs font-semibold text-[#073D37]">{dictionary.pricing.tripleInventoryNote}</p>
+            </div>
+          </article>
         </div>
-      </section>
+      </section>}
 
       <section className="restaurant-pattern relative bg-[#073D37] px-5 py-20 text-white sm:px-8 md:py-24 lg:px-12">
         <div className="relative z-10 mx-auto flex max-w-[1240px] flex-col gap-8 md:flex-row md:items-center md:justify-between">
