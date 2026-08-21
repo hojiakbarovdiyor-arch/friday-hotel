@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BedDouble, Check, Users } from "lucide-react";
 import Link from "next/link";
+import { BookingRequestButton } from "@/components/booking-request-form";
 import { InteriorFooter } from "@/components/interior-footer";
 import { InteriorHeader } from "@/components/interior-header";
 import { RoomCard } from "@/components/room-card";
@@ -94,20 +95,20 @@ export default async function RoomDetailPage({ params, searchParams }: Props) {
           <aside className="border border-[#073D37]/15 bg-[#FAFAF7] p-6 sm:p-8">
             <h2 className="font-serif text-2xl text-[#073D37]">{page.glance}</h2>
             <dl className="mt-6 divide-y divide-[#073D37]/10 border-y border-[#073D37]/10">
-              <div className="flex gap-4 py-5"><Users size={19} strokeWidth={1.4} className="mt-0.5 shrink-0 text-[#0D5B50]" /><div><dt className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#151515]/42">{page.capacity}</dt><dd className="mt-1 text-sm text-[#151515]/70">{room.capacity}</dd></div></div>
-              <div className="flex gap-4 py-5"><BedDouble size={19} strokeWidth={1.4} className="mt-0.5 shrink-0 text-[#0D5B50]" /><div><dt className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#151515]/42">{page.beds}</dt><dd className="mt-1 text-sm leading-6 text-[#151515]/70">{room.bed}</dd></div></div>
+              <div className="flex gap-4 py-5"><Users size={19} strokeWidth={1.4} className="mt-0.5 shrink-0 text-[#0D5B50]" /><div><dt className="text-xs font-semibold uppercase leading-[1.35] tracking-[0.1em] text-[#151515]/70">{page.capacity}</dt><dd className="mt-1 text-sm leading-6 text-[#151515]/75">{room.capacity}</dd></div></div>
+              <div className="flex gap-4 py-5"><BedDouble size={19} strokeWidth={1.4} className="mt-0.5 shrink-0 text-[#0D5B50]" /><div><dt className="text-xs font-semibold uppercase leading-[1.35] tracking-[0.1em] text-[#151515]/70">{page.beds}</dt><dd className="mt-1 text-sm leading-6 text-[#151515]/75">{room.bed}</dd></div></div>
             </dl>
             <div className="mt-6 border-l-2 border-[#DAB56C] pl-4">
-              <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#0D5B50]">{dictionary.pricing.directRate}</p>
+              <p className="text-xs font-semibold uppercase leading-[1.35] tracking-[0.1em] text-[#0D5B50]">{dictionary.pricing.directRate}</p>
               <p className="mt-2 font-serif text-2xl text-[#073D37]">{getNightlyRate(room.tariffKey, lang)}</p>
               {search ? <p className="mt-2 text-sm font-semibold text-[#073D37]">{getStayTotal(room.tariffKey, search.nights, search.rooms, lang)}</p> : null}
-              <p className="mt-2 text-[8px] font-bold uppercase tracking-[0.16em] text-[#A57E34]">{dictionary.pricing.breakfastIncluded}</p>
+              <p className="mt-2 text-xs font-semibold uppercase leading-[1.35] tracking-[0.1em] text-[#A57E34]">{dictionary.pricing.breakfastIncluded}</p>
             </div>
-            <div className="mt-5 space-y-1 text-xs leading-5 text-[#151515]/58">
+            <div className="mt-5 space-y-1 text-[13px] leading-[1.5] text-[#151515]/72">
               <p>{dictionary.pricing.breakfastText}</p>
               <p>{dictionary.pricing.otherMealsText}</p>
             </div>
-            <Link href={localePath(lang, "#booking")} className="mt-7 inline-flex min-h-14 w-full items-center justify-center bg-[#DAB56C] px-5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#073D37] transition-colors hover:bg-[#E8CC91]">{dictionary.common.checkAvailability}</Link>
+            <BookingRequestButton locale={lang} roomKey={room.slug} searchQuery={searchQuery} className="mt-7 inline-flex min-h-14 w-full items-center justify-center bg-[#DAB56C] px-5 text-sm font-semibold uppercase tracking-[0.06em] text-[#073D37] transition-colors hover:bg-[#E8CC91]">{dictionary.common.checkAvailability}</BookingRequestButton>
           </aside>
         </div>
       </section>
@@ -146,7 +147,7 @@ export default async function RoomDetailPage({ params, searchParams }: Props) {
         <div className="relative z-10 mx-auto max-w-3xl">
           <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#E8CC91]">{page.stay}</p>
           <h2 className="mt-5 font-serif text-4xl leading-tight sm:text-6xl">{page.makeRoom.replace("{room}", room.name)}</h2>
-          <Link href={localePath(lang, "#booking")} className="mt-9 inline-flex min-h-14 items-center justify-center bg-[#DAB56C] px-8 text-[10px] font-bold uppercase tracking-[0.2em] text-[#073D37] transition-colors hover:bg-[#E8CC91]">{dictionary.common.checkAvailability}</Link>
+          <BookingRequestButton locale={lang} roomKey={room.slug} searchQuery={searchQuery} className="mt-9 inline-flex min-h-14 items-center justify-center bg-[#DAB56C] px-8 text-sm font-semibold uppercase tracking-[0.06em] text-[#073D37] transition-colors hover:bg-[#E8CC91]">{dictionary.common.checkAvailability}</BookingRequestButton>
         </div>
       </section>
 

@@ -111,19 +111,20 @@ a {
 
 .booking-field {
   display: flex;
-  min-height: 80px;
+  min-height: 86px;
   flex-direction: column;
   justify-content: center;
-  gap: 7px;
-  padding: 15px 18px;
+  gap: 8px;
+  padding: 17px 20px;
 }
 
 .booking-field > span {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(21, 21, 21, 0.5);
+  color: rgba(21, 21, 21, 0.72);
 }
 
 .booking-field input,
@@ -136,6 +137,8 @@ a {
   color: var(--emerald);
   font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .booking-field input:focus-visible,

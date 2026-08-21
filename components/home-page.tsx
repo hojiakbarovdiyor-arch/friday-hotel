@@ -293,7 +293,7 @@ function BookingBar({ locale }: { locale: Locale }) {
       </label>
       <button
         type="submit"
-        className="col-span-2 flex min-h-20 items-center justify-center gap-3 bg-[#DAB56C] px-6 text-[11px] font-bold uppercase tracking-[0.2em] text-[#073D37] transition-colors hover:bg-[#E8CC91] md:col-span-1"
+        className="col-span-2 flex min-h-[86px] items-center justify-center gap-3 bg-[#DAB56C] px-6 text-sm font-semibold uppercase tracking-[0.07em] text-[#073D37] transition-colors hover:bg-[#E8CC91] md:col-span-1"
       >
         {dictionary.booking.search} <ArrowRight size={15} />
       </button>
@@ -302,7 +302,7 @@ function BookingBar({ locale }: { locale: Locale }) {
           <motion.p
             id="booking-error"
             role="alert"
-            className="col-span-2 border-t border-[#DAB56C]/35 bg-[#073D37] px-5 py-3 text-center text-xs font-medium text-[#F6F1E7] md:col-span-5"
+            className="col-span-2 border-t border-[#DAB56C]/35 bg-[#073D37] px-5 py-3 text-center text-[13px] font-medium leading-[1.45] text-[#F6F1E7] md:col-span-5"
             initial={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
             animate={{ opacity: 1, height: "auto", paddingTop: 12, paddingBottom: 12 }}
             exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
