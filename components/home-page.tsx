@@ -12,7 +12,6 @@ import {
   Coffee,
   ConciergeBell,
   Luggage,
-  MapPin,
   Menu,
   MessageCircle,
   Phone,
@@ -26,10 +25,11 @@ import type { LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { EditorialImageShowcase } from "@/components/editorial-image-showcase";
+import { FooterMap } from "@/components/footer-map";
 import type { GalleryImageAsset } from "@/data/gallery-types";
 import type { SecondBannerImage } from "@/data/second-banner-types";
 import { getLocalizedRooms } from "@/data/localized-rooms";
@@ -64,18 +64,15 @@ function Reveal({ children, className = "" }: { children: ReactNode; className?:
 
 function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="flex items-center gap-3">
-      <span className="grid size-9 place-items-center border border-[#DAB56C]/70 text-[11px] font-semibold tracking-[0.16em] text-[#E8CC91]">
-        F
-      </span>
-      <span className={compact ? "hidden sm:block" : "block"}>
-        <span className="block font-serif text-[17px] leading-none tracking-[0.04em] text-white">
-          Friday
-        </span>
-        <span className="mt-1 block text-[8px] font-semibold uppercase tracking-[0.3em] text-[#E8CC91]">
-          Old City Hotel
-        </span>
-      </span>
+    <span className="block shrink-0">
+      <Image
+        src="/logo/logo.png"
+        alt="Friday Old City Hotel"
+        width={1254}
+        height={1254}
+        className={compact ? "size-12 object-contain sm:size-14" : "size-20 object-contain"}
+        sizes={compact ? "(max-width: 639px) 48px, 56px" : "80px"}
+      />
     </span>
   );
 }
@@ -330,43 +327,76 @@ function SectionLabel({ children, light = false }: { children: ReactNode; light?
 
 function HeroBackground() {
   const [videoEnabled, setVideoEnabled] = useState(false);
+  const [videoVisible, setVideoVisible] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoAllowedRef = useRef(false);
+
+  const startVideo = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || !videoAllowedRef.current || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+
+    const playback = video.play();
+    if (playback) {
+      playback.catch(() => setVideoVisible(false));
+    }
+  }, []);
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updateVideoPreference = () => setVideoEnabled(!reducedMotion.matches);
+    const updateVideoPreference = () => {
+      const enabled = !reducedMotion.matches;
+      videoAllowedRef.current = enabled;
+      setVideoEnabled(enabled);
+
+      if (enabled) {
+        startVideo();
+      } else {
+        setVideoVisible(false);
+        videoRef.current?.pause();
+      }
+    };
 
     updateVideoPreference();
-    reducedMotion.addEventListener("change", updateVideoPreference);
-    return () => reducedMotion.removeEventListener("change", updateVideoPreference);
-  }, []);
+    if (typeof reducedMotion.addEventListener === "function") {
+      reducedMotion.addEventListener("change", updateVideoPreference);
+      return () => reducedMotion.removeEventListener("change", updateVideoPreference);
+    }
+
+    reducedMotion.addListener(updateVideoPreference);
+    return () => reducedMotion.removeListener(updateVideoPreference);
+  }, [startVideo]);
 
   return (
     <div className="hero-media-stage absolute inset-0 overflow-hidden" aria-hidden="true">
-      {videoEnabled ? (
-        <video
-          className="hero-background-video pointer-events-none"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          poster="/images/hotel/hero.png"
-          tabIndex={-1}
-          disablePictureInPicture
-        >
-          <source src="/videos/hero.mp4" type="video/mp4" />
-        </video>
-      ) : (
-        <Image
-          src="/images/hotel/hero.png"
-          alt=""
-          fill
-          priority
-          quality={100}
-          sizes="100vw"
-          className="hero-background-poster"
-        />
-      )}
+      <Image
+        src="/images/hotel/hero.png"
+        alt=""
+        fill
+        priority
+        quality={100}
+        sizes="100vw"
+        className={`hero-background-poster ${videoVisible ? "hero-background-poster--hidden" : ""}`}
+      />
+      <video
+        ref={videoRef}
+        className={`hero-background-video pointer-events-none ${videoVisible ? "hero-background-video--visible" : ""}`}
+        autoPlay={videoEnabled}
+        muted
+        loop
+        playsInline
+        preload="auto"
+        poster="/images/hotel/hero.png"
+        tabIndex={-1}
+        disablePictureInPicture
+        onLoadedData={startVideo}
+        onCanPlay={startVideo}
+        onPlaying={() => {
+          if (videoAllowedRef.current) setVideoVisible(true);
+        }}
+        onError={() => setVideoVisible(false)}
+      >
+        <source src="/videos/hero.mp4" type="video/mp4" />
+      </video>
     </div>
   );
 }
@@ -391,7 +421,7 @@ export function HomePage({ galleryImages, locale, secondBannerImages }: { galler
         className="relative min-h-[900px] bg-[#020d0c] md:min-h-[860px] lg:min-h-[920px] xl:min-h-[960px]"
       >
         <HeroBackground />
-        <div className="hero-overlay absolute inset-0" />
+        <div className="hero-overlay absolute inset-0 z-[2]" />
 
         <div className="relative z-10 mx-auto flex min-h-[720px] max-w-[1720px] items-center justify-center px-5 pb-28 pt-32 text-center sm:px-8 md:min-h-[760px] lg:min-h-[880px] lg:justify-start lg:px-12 lg:text-left xl:min-h-[920px]">
           <motion.div
@@ -410,7 +440,7 @@ export function HomePage({ galleryImages, locale, secondBannerImages }: { galler
             <p className="font-serif text-xl text-[#FAFAF7] sm:text-2xl lg:text-[28px]">
               {dictionary.hero.subtitle}
             </p>
-            <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-[#FAFAF7]/75 sm:text-base lg:mx-0 lg:max-w-xl">
+            <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-[#FAFAF7]/90 sm:text-base lg:mx-0 lg:max-w-xl">
               {dictionary.hero.description}
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
@@ -422,7 +452,7 @@ export function HomePage({ galleryImages, locale, secondBannerImages }: { galler
               </Link>
               <Link
                 href={localePath(locale, "#rooms")}
-                className="inline-flex min-w-48 items-center justify-center border border-white/55 px-7 py-4 text-[10px] font-bold uppercase tracking-[0.22em] text-white transition-colors hover:border-[#E8CC91] hover:text-[#E8CC91]"
+                className="inline-flex min-w-48 items-center justify-center border border-white/75 px-7 py-4 text-[10px] font-bold uppercase tracking-[0.22em] text-white transition-colors hover:border-[#E8CC91] hover:text-[#E8CC91]"
               >
                 {dictionary.hero.exploreRooms}
               </Link>
@@ -586,33 +616,10 @@ export function HomePage({ galleryImages, locale, secondBannerImages }: { galler
         </div>
       </section>
 
-      <section id="location" className="bg-[#F6F1E7] px-5 py-24 sm:px-8 md:py-32 lg:px-12">
-        <div className="mx-auto grid max-w-[1240px] gap-12 lg:grid-cols-[0.7fr_1.3fr] lg:items-stretch lg:gap-20">
-          <Reveal className="flex flex-col justify-center">
-            <SectionLabel>{dictionary.home.findUs}</SectionLabel>
-            <h2 className="font-serif text-4xl leading-[1.08] text-[#073D37] sm:text-5xl lg:text-6xl">{dictionary.home.locationTitle}</h2>
-            <p className="mt-7 max-w-md text-[15px] leading-7 text-[#151515]/65">
-              {dictionary.common.addressShort}, {dictionary.common.uzbekistan}
-            </p>
-            <Link href={localePath(locale, "/contact")} className="text-link mt-8 w-fit">{dictionary.common.contactHotel} <ArrowRight size={15} /></Link>
-          </Reveal>
-
-          <Reveal>
-            <div className="map-placeholder relative flex min-h-[460px] items-center justify-center overflow-hidden bg-[#E8E2D6]">
-              <div className="absolute inset-0 opacity-75" aria-hidden="true" />
-              <div className="relative z-10 flex max-w-xs flex-col items-center bg-[#073D37] px-8 py-9 text-center text-white">
-                <MapPin size={28} strokeWidth={1.25} className="text-[#DAB56C]" aria-hidden="true" />
-                <p className="mt-4 font-serif text-2xl">Friday Old City Hotel</p>
-                <p className="mt-3 text-[10px] leading-5 uppercase tracking-[0.16em] text-white/60">{dictionary.home.mapPlaceholder}<br />Olmazor</p>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
       <footer id="contact" className="footer-pattern relative bg-[#073D37] px-5 pb-8 pt-20 text-white sm:px-8 lg:px-12">
         <div className="relative z-10 mx-auto max-w-[1240px]">
-          <div className="grid gap-12 border-b border-white/12 pb-16 md:grid-cols-2 lg:grid-cols-[1.3fr_0.7fr_1fr_0.8fr]">
+          <FooterMap locale={locale} />
+          <div className="grid gap-12 border-b border-white/12 py-16 md:grid-cols-2 lg:grid-cols-[1.3fr_0.7fr_1fr_0.8fr]">
             <div>
               <Wordmark />
               <p className="mt-7 max-w-xs text-sm leading-6 text-white/55">
@@ -630,7 +637,6 @@ export function HomePage({ galleryImages, locale, secondBannerImages }: { galler
             <div>
               <h3 className="footer-heading">{dictionary.common.contact}</h3>
               <div className="mt-5 space-y-4 text-sm leading-6 text-white/60">
-                <p className="flex gap-3"><MapPin className="mt-1 shrink-0 text-[#DAB56C]" size={15} />{dictionary.common.addressShort}</p>
                 <p className="flex items-center gap-3"><Phone className="shrink-0 text-[#DAB56C]" size={15} />{dictionary.common.phoneSoon}</p>
                 <p className="flex items-center gap-3"><Clock3 className="shrink-0 text-[#DAB56C]" size={15} />{dictionary.common.open24}</p>
               </div>

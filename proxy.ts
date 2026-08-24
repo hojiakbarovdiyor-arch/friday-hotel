@@ -3,6 +3,7 @@ import { defaultLocale, isLocale } from "@/i18n/config";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return NextResponse.next();
   const firstSegment = pathname.split("/")[1];
   if (isLocale(firstSegment)) return NextResponse.next();
 

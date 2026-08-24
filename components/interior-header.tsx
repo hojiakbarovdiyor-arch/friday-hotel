@@ -2,22 +2,24 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { getDictionary } from "@/i18n";
 import { localePath, type Locale } from "@/i18n/config";
 
-export function HotelWordmark() {
+export function HotelWordmark({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="flex items-center gap-3">
-      <span className="grid size-9 place-items-center border border-[#DAB56C]/70 text-[11px] font-semibold tracking-[0.16em] text-[#E8CC91]">
-        F
-      </span>
-      <span className="hidden sm:block">
-        <span className="block font-serif text-[17px] leading-none tracking-[0.04em] text-white">Friday</span>
-        <span className="mt-1 block text-[8px] font-semibold uppercase tracking-[0.3em] text-[#E8CC91]">Old City Hotel</span>
-      </span>
+    <span className="block shrink-0">
+      <Image
+        src="/logo/logo.png"
+        alt="Friday Old City Hotel"
+        width={1254}
+        height={1254}
+        className={compact ? "size-12 object-contain sm:size-14" : "size-20 object-contain"}
+        sizes={compact ? "(max-width: 639px) 48px, 56px" : "80px"}
+      />
     </span>
   );
 }
@@ -47,7 +49,7 @@ export function InteriorHeader({ locale }: { locale: Locale }) {
     <>
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#073D37] py-3">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
-          <Link href={localePath(locale)} aria-label={dictionary.a11y.hotelHome}><HotelWordmark /></Link>
+          <Link href={localePath(locale)} aria-label={dictionary.a11y.hotelHome}><HotelWordmark compact /></Link>
           <nav className="hidden items-center gap-4 xl:flex" aria-label={dictionary.a11y.primaryNavigation}>
             {links.map(([label, href]) => (
               <Link key={label} href={href} className="text-[10px] font-semibold uppercase tracking-[0.15em] text-white/80 transition-colors hover:text-[#E8CC91]">

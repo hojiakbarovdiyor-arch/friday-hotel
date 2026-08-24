@@ -3,6 +3,8 @@ import { tripleOccupancyKey, type BookingRequestPayload } from "@/data/booking-r
 import { rooms } from "@/data/rooms";
 import { nightlyRates } from "@/data/tariffs";
 import { isLocale } from "@/i18n/config";
+import { deliverBookingNotifications, type BookingNotification } from "@/lib/booking-notifications";
+import { bookingStorageFailureReason, bookingStorageMode, saveBookingRequest } from "@/lib/booking-store";
 
 export const runtime = "nodejs";
 
@@ -110,9 +112,6 @@ export async function POST(request: Request) {
   const fingerprint = createHash("sha256").update(`${payload.fullName}|${payload.phone}|${payload.checkin}|${payload.checkout}|${payload.selectedRoomKey}`).digest("hex");
   if (now - (recentRequests.get(fingerprint) ?? 0) < 300_000) return Response.json({ ok: false, code: "DUPLICATE" }, { status: 429 });
 
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId) return Response.json({ ok: false, code: "NOT_CONFIGURED" }, { status: 503 });
   recentIps.set(ip, now);
 
   const room = rooms.find((item) => item.slug === payload.selectedRoomKey);
@@ -123,43 +122,55 @@ export async function POST(request: Request) {
   const checkout = calendarDate(payload.checkout)!;
   const nights = Math.round((checkout.getTime() - checkin.getTime()) / 86_400_000);
   const total = rate * nights * payload.rooms;
-  const message = [
-    "🏨 NEW BOOKING REQUEST",
-    "",
-    `Name: ${payload.fullName}`,
-    `Phone: ${payload.phone}`,
-    `Email: ${payload.email || "—"}`,
-    `Coming from: ${payload.arrivalFrom}`,
-    `Expected arrival: ${payload.checkin} ${payload.expectedArrivalTime}`,
-    `Preferred contact: ${payload.preferredContact}`,
-    "",
-    `Room: ${roomName}${isTriple ? " (on request; not permanent inventory)" : ""}`,
-    `Check-in: ${payload.checkin}`,
-    `Check-out: ${payload.checkout}`,
-    `Nights: ${nights}`,
-    `Guests: ${payload.guests}`,
-    "",
-    `Price per night: ${formatAmount(rate)}`,
-    `Estimated total: ${formatAmount(total)}`,
-    "Breakfast included: Yes",
-    `Airport transfer requested: ${payload.transferNeeded || "Not specified"}`,
-    "",
-    "Additional information:",
-    payload.additionalInformation || "—",
-    "",
-    `Website language: ${payload.locale.toUpperCase()}`,
-  ].join("\n");
+  const storedBooking = {
+    name: payload.fullName,
+    phone: payload.phone,
+    email: payload.email,
+    arrivalLocation: payload.arrivalFrom,
+    arrivalTime: payload.expectedArrivalTime,
+    contactMethod: payload.preferredContact,
+    room: `${roomName}${isTriple ? " (on request; not permanent inventory)" : ""}`,
+    checkIn: payload.checkin,
+    checkOut: payload.checkout,
+    nights,
+    guests: payload.guests,
+    pricePerNight: rate,
+    estimatedTotal: total,
+    breakfastIncluded: true,
+    transfer: payload.transferNeeded,
+    notes: payload.additionalInformation,
+    language: payload.locale,
+  };
+  const notification: BookingNotification = {
+    fullName: payload.fullName,
+    phone: payload.phone,
+    email: payload.email,
+    arrivalFrom: payload.arrivalFrom,
+    expectedArrivalTime: payload.expectedArrivalTime,
+    preferredContact: payload.preferredContact,
+    roomName: `${roomName}${isTriple ? " (on request; not permanent inventory)" : ""}`,
+    checkin: payload.checkin,
+    checkout: payload.checkout,
+    nights,
+    guests: payload.guests,
+    pricePerNight: formatAmount(rate),
+    estimatedTotal: formatAmount(total),
+    breakfastIncluded: true,
+    transferNeeded: payload.transferNeeded,
+    additionalInformation: payload.additionalInformation,
+    locale: payload.locale,
+  };
 
-  try {
-    const telegramResponse = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text: message }),
-      signal: AbortSignal.timeout(10_000),
-      cache: "no-store",
-    });
-    if (!telegramResponse.ok) return Response.json({ ok: false, code: "DELIVERY" }, { status: 502 });
-  } catch {
+  const [stored, delivery] = await Promise.all([
+    saveBookingRequest(storedBooking).then(() => true).catch((error: unknown) => {
+      console.error(`[booking-request] storage save failed (${bookingStorageFailureReason(error)}; mode=${bookingStorageMode()})`);
+      return false;
+    }),
+    deliverBookingNotifications(notification),
+  ]);
+
+  if (!stored && !delivery.delivered) {
+    if (recentIps.get(ip) === now) recentIps.delete(ip);
     return Response.json({ ok: false, code: "DELIVERY" }, { status: 502 });
   }
 
@@ -167,5 +178,16 @@ export async function POST(request: Request) {
   if (recentRequests.size > 500) {
     for (const [key, timestamp] of recentRequests) if (now - timestamp > 300_000) recentRequests.delete(key);
   }
-  return Response.json({ ok: true });
+  return Response.json({
+    ok: true,
+    partial: !stored || !delivery.gmailDelivered || !delivery.telegramDelivered,
+    ...(process.env.NODE_ENV === "development" ? {
+      diagnostics: {
+        stored,
+        storageMode: bookingStorageMode(),
+        telegramDelivered: delivery.telegramDelivered,
+        gmailDelivered: delivery.gmailDelivered,
+      },
+    } : {}),
+  });
 }
